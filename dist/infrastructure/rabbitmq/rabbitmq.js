@@ -17,6 +17,7 @@ class RabbitMQ {
     async connect() {
         this.connection = await amqplib_1.default.connect(this.amqpUrl);
         this.channel = await this.connection.createChannel();
+        await this.channel.prefetch(10);
         await this.channel.assertQueue(this.queue, { durable: true });
     }
     async consume() {
@@ -30,16 +31,16 @@ class RabbitMQ {
                 console.log('Mensaje recibido:', data);
                 try {
                     const parsedData = JSON.parse(data);
+                    let requests = [];
                     if (parsedData.type === 'MAX30100') {
                         const transformedData = {
                             heartRate: parsedData.bpm,
                             spo2: parsedData.spo2,
                             timestamp: new Date(),
                         };
-                        await axios_1.default.post(`${this.apiUrl}/sensor-data`, transformedData);
-                        console.log('Datos del MAX30100 enviados a la API con éxito.');
+                        requests.push(axios_1.default.post(`${this.apiUrl}/sensor-max30100`, transformedData));
                     }
-                    else if (parsedData.type === 'GPS') {
+                    if (parsedData.type === 'GPS') {
                         const transformedData = {
                             latitude: parsedData.latitude,
                             longitude: parsedData.longitude,
@@ -47,24 +48,19 @@ class RabbitMQ {
                             speed: parsedData.speed || null,
                             timestamp: new Date(),
                         };
-                        await axios_1.default.post(`${this.apiUrl}/sensor-gps`, transformedData);
-                        console.log('Datos del GPS enviados a la API con éxito.');
+                        requests.push(axios_1.default.post(`${this.apiUrl}/sensor-gps`, transformedData));
                     }
-                    else {
-                        console.warn('Tipo de sensor no reconocido:', parsedData.type);
+                    if (requests.length > 0) {
+                        await Promise.all(requests);
+                        console.log('Datos enviados correctamente.');
                     }
                 }
                 catch (error) {
-                    if (error instanceof Error) {
-                        console.error('Error al procesar el mensaje:', error.message);
-                    }
-                    else {
-                        console.error('Error desconocido:', error);
-                    }
+                    console.error('Error al procesar el mensaje:', error);
                 }
                 this.channel?.ack(message);
             }
-        });
+        }, { noAck: false });
     }
     async close() {
         if (this.channel)

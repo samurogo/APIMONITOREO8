@@ -1,7 +1,12 @@
-import { SensorData } from '../../domain/models/SensorData';
-import { SensorDataModel } from '../../infrastructure/database/sensorDataModel';
+import { Worker } from 'worker_threads';
 
-export const saveSensorData = async (data: SensorData): Promise<SensorData> => {
-  const sensorData = new SensorDataModel(data);
-  return await sensorData.save();
+export const saveSensorData = (data: any): Promise<any> => {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker('./workerSaveSensor.js', {
+      workerData: data,
+    });
+
+    worker.on('message', (result) => resolve(result)); 
+    worker.on('error', (err) => reject(err));
+  });
 };

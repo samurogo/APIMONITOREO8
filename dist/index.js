@@ -8,7 +8,7 @@ const startApp = async () => {
         await (0, mongoConnection_1.connectToDatabase)();
         (0, server_1.startServer)();
         const rabbitMQ = new rabbitmq_1.RabbitMQ({
-            amqpUrl: 'amqp://guest:guest@174.129.202.240:5672',
+            amqpUrl: 'amqp://guest:guest@3.228.196.126:5672',
             queue: 'mqtt',
             apiUrl: 'http://localhost:3000/api',
         });

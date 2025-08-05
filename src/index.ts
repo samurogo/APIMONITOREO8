@@ -9,9 +9,9 @@ const startApp = async () => {
     startServer();
 
     const rabbitMQ = new RabbitMQ({
-      amqpUrl: 'amqp://guest:guest@174.129.202.240:5672',
+      amqpUrl: 'amqp://guest:guest@3.228.196.126:5672',
       queue: 'mqtt',
-      apiUrl: 'http://localhost:3000/api',
+      //apiUrl: 'http://localhost:3000/api',
     });
     await rabbitMQ.consume();
   } catch (error) {
